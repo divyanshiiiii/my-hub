@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Productivity Hub</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Custom Styles -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f8fc;
+            background-image: linear-gradient(180deg, #f7f8fc 0%, #eef1f9 100%);
+        }
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            padding: 1rem;
+        }
+        @media (min-width: 1024px) {
+            .main-container {
+                grid-template-columns: 3fr 5fr 3fr; /* Wider middle column */
+                height: calc(100vh - 80px);
+            }
+        }
+        .card {
+            background-color: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 1.5rem; /* More rounded */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+        .pinterest-grid {
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        }
+        /* Custom scrollbar for chat */
+        .chat-messages::-webkit-scrollbar, .overflow-y-auto::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-messages::-webkit-scrollbar-track, .overflow-y-auto::-webkit-scrollbar-track {
+            background: #eef1f9;
+            border-radius: 10px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb, .overflow-y-auto::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb:hover, .overflow-y-auto::-webkit-scrollbar-thumb:hover {
+            background: #a5b4fc;
+        }
+        /* Task item animations */
+        .task-item {
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            transform-origin: center left;
+        }
+        .task-item.completed {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+        .task-item.completed span {
+            text-decoration: line-through;
+            color: #6b7280;
+        }
+        .pinterest-card img {
+            transition: transform 0.4s ease, filter 0.4s ease;
+        }
+        .pinterest-card:hover img {
+            transform: scale(1.1);
+            filter: brightness(0.9);
+        }
+        .gradient-text {
+            background: linear-gradient(to right, #4f46e5, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="antialiased text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-white/80 backdrop-blur-sm shadow-sm sticky top-0 z-10 border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i class="ph-duotone ph-brain text-4xl text-indigo-600"></i>
+                <h1 class="text-3xl font-extrabold tracking-tight gradient-text">AI Productivity Hub</h1>
+            </div>
+            <div id="user-info" class="text-xs text-gray-400 font-mono hidden"></div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="main-container max-w-7xl mx-auto mt-4">
+
+        <!-- Column 1: To-Do List -->
+        <div class="card">
+            <div class="flex items-center mb-4">
+                <i class="ph-duotone ph-check-square-offset text-3xl text-green-500 mr-3"></i>
+                <h2 class="text-xl font-bold">My Day's Tasks</h2>
+            </div>
+            <form id="todo-form" class="flex gap-2 mb-4">
+                <input type="text" id="todo-input" placeholder="e.g., Draft project proposal" class="flex-grow p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 transition" required>
+                <button type="submit" class="bg-indigo-600 text-white p-3 rounded-lg hover:bg-indigo-700 transition-colors flex items-center justify-center shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50">
+                    <i class="ph ph-plus-circle text-xl"></i>
+                </button>
+            </form>
+            <div id="todo-list" class="space-y-3 overflow-y-auto pr-2">
+                <!-- Tasks will be injected here by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Column 2: Pinterest Ideas -->
+        <div class="card">
+            <div class="flex items-center mb-4">
+                <i class="ph-duotone ph-lightbulb text-3xl text-yellow-400 mr-3"></i>
+                <h2 class="text-xl font-bold">Productivity Ideas</h2>
+            </div>
+            <div class="pinterest-grid grid gap-4 overflow-y-auto pr-2">
+                <!-- Pinterest-style cards -->
+                <a href="https://pinterest.com/search/pins/?q=pomodoro%20technique" target="_blank" class="pinterest-card group block overflow-hidden rounded-lg shadow-lg relative">
+                    <img src="https://placehold.co/400x600/6366f1/ffffff?text=Pomodoro" alt="Pomodoro Technique" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end p-4">
+                        <p class="text-white font-bold text-base transform group-hover:translate-y-[-5px] transition-transform duration-300">The Pomodoro Technique</p>
+                    </div>
+                </a>
+                 <a href="https://pinterest.com/search/pins/?q=time%20blocking%20method" target="_blank" class="pinterest-card group block overflow-hidden rounded-lg shadow-lg relative">
+                    <img src="https://placehold.co/400x500/ec4899/ffffff?text=Time%20Blocking" alt="Time Blocking" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end p-4">
+                        <p class="text-white font-bold text-base transform group-hover:translate-y-[-5px] transition-transform duration-300">Time Blocking</p>
+                    </div>
+                </a>
+                 <a href="https://pinterest.com/search/pins/?q=eat%20the%20frog%20productivity" target="_blank" class="pinterest-card group block overflow-hidden rounded-lg shadow-lg relative">
+                    <img src="https://placehold.co/400x550/22c55e/ffffff?text=Eat%20The%20Frog" alt="Eat The Frog" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end p-4">
+                        <p class="text-white font-bold text-base transform group-hover:translate-y-[-5px] transition-transform duration-300">Eat The Frog First</p>
+                    </div>
+                </a>
+                 <a href="https://pinterest.com/search/pins/?q=two%20minute%20rule%20productivity" target="_blank" class="pinterest-card group block overflow-hidden rounded-lg shadow-lg relative">
+                    <img src="https://placehold.co/400x650/f97316/ffffff?text=2-Min%20Rule" alt="2-Minute Rule" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end p-4">
+                        <p class="text-white font-bold text-base transform group-hover:translate-y-[-5px] transition-transform duration-300">The 2-Minute Rule</p>
+                    </div>
+                </a>
+                 <a href="https://pinterest.com/search/pins/?q=digital%20declutter" target="_blank" class="pinterest-card group block overflow-hidden rounded-lg shadow-lg relative">
+                    <img src="https://placehold.co/400x450/14b8a6/ffffff?text=Digital%20Declutter" alt="Digital Declutter" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end p-4">
+                        <p class="text-white font-bold text-base transform group-hover:translate-y-[-5px] transition-transform duration-300">Digital Declutter</p>
+                    </div>
+                </a>
+                 <a href="https://pinterest.com/search/pins/?q=mindful%20breaks%20work" target="_blank" class="pinterest-card group block overflow-hidden rounded-lg shadow-lg relative">
+                    <img src="https://placehold.co/400x600/8b5cf6/ffffff?text=Mindful%20Breaks" alt="Mindful Breaks" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex items-end p-4">
+                        <p class="text-white font-bold text-base transform group-hover:translate-y-[-5px] transition-transform duration-300">Mindful Breaks</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Column 3: AI Chatbot -->
+        <div class="card">
+            <div class="flex items-center mb-4">
+                <i class="ph-duotone ph-chats-circle text-3xl text-blue-500 mr-3"></i>
+                <h2 class="text-xl font-bold">AI Productivity Coach</h2>
+            </div>
+            <div id="chat-messages" class="chat-messages flex-grow space-y-4 overflow-y-auto p-2 pr-4 mb-4 border-b border-gray-200">
+                <!-- Chat messages will be appended here -->
+                <div class="flex items-start gap-2.5">
+                    <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center border-2 border-white shadow-md">
+                        <i class="ph ph-robot text-blue-600 text-2xl"></i>
+                    </div>
+                    <div class="flex flex-col gap-1 w-full max-w-[320px]">
+                        <div class="flex items-center space-x-2 rtl:space-x-reverse">
+                            <span class="text-sm font-semibold text-gray-900">Zen Coach</span>
+                        </div>
+                        <div class="leading-1.5 p-4 border-gray-200 bg-gray-100 rounded-e-xl rounded-es-xl shadow-sm">
+                            <p class="text-sm font-normal text-gray-900">Hello! I'm Zen, your AI coach. How can I help you be more productive today? 😊</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <form id="chat-form" class="flex gap-2">
+                <input type="text" id="chat-input" placeholder="Ask for advice..." class="flex-grow p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition" required>
+                <button type="submit" id="chat-submit" class="bg-blue-600 text-white p-3 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50">
+                    <i class="ph ph-paper-plane-tilt text-xl"></i>
+                </button>
+            </form>
+        </div>
+
+    </main>
+    
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            onSnapshot, 
+            doc, 
+            updateDoc, 
+            deleteDoc,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- App Configuration ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "DEMO", authDomain: "DEMO", projectId: "DEMO" };
+        const geminiApiKey = ""; // Your Gemini API key would go here. Will use the one provided by the environment.
+
+        // --- Firebase Initialization ---
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUserId = null;
+        let todosCollectionRef;
+        let unsubscribeTodos;
+
+        // --- DOM Elements ---
+        const todoForm = document.getElementById('todo-form');
+        const todoInput = document.getElementById('todo-input');
+        const todoList = document.getElementById('todo-list');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatSubmit = document.getElementById('chat-submit');
+        const chatMessages = document.getElementById('chat-messages');
+        const userInfo = document.getElementById('user-info');
+        
+        // --- Authentication ---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                userInfo.textContent = `UserID: ${currentUserId}`;
+                userInfo.classList.remove('hidden');
+                setupFirestoreListeners();
+            } else {
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (error) {
+                    console.error("Authentication failed:", error);
+                }
+            }
+        });
+        
+        // --- Firestore Setup & Listeners ---
+        function setupFirestoreListeners() {
+            if (!currentUserId) return;
+            todosCollectionRef = collection(db, `artifacts/${appId}/users/${currentUserId}/todos`);
+
+            if (unsubscribeTodos) unsubscribeTodos(); // Unsubscribe from previous listener if any
+
+            unsubscribeTodos = onSnapshot(todosCollectionRef, (snapshot) => {
+                const todos = [];
+                snapshot.forEach(doc => {
+                    todos.push({ id: doc.id, ...doc.data() });
+                });
+                // Simple sort by creation date, newest first. For complex sorting, do it client-side.
+                todos.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                renderTodos(todos);
+            });
+        }
+        
+        // --- To-Do List Logic ---
+        const renderTodos = (todos) => {
+            todoList.innerHTML = '';
+            if (todos.length === 0) {
+                 todoList.innerHTML = `<p class="text-center text-gray-500 mt-4">No tasks yet. Add one to get started!</p>`;
+            } else {
+                todos.forEach(todo => {
+                    const taskEl = document.createElement('div');
+                    taskEl.className = `task-item flex items-center justify-between p-3 rounded-lg bg-white/50 border border-gray-200 shadow-sm ${todo.completed ? 'completed' : ''}`;
+                    taskEl.dataset.id = todo.id;
+                    
+                    taskEl.innerHTML = `
+                        <div class="flex items-center">
+                            <input type="checkbox" class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mr-4 cursor-pointer" ${todo.completed ? 'checked' : ''}>
+                            <span class="font-medium text-gray-800">${todo.text}</span>
+                        </div>
+                        <button class="delete-btn text-gray-400 hover:text-red-500 transition-colors">
+                            <i class="ph ph-trash text-xl"></i>
+                        </button>
+                    `;
+                    todoList.appendChild(taskEl);
+                });
+            }
+        };
+        
+        todoForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = todoInput.value.trim();
+            if (text && currentUserId) {
+                try {
+                    await addDoc(todosCollectionRef, {
+                        text: text,
+                        completed: false,
+                        createdAt: serverTimestamp()
+                    });
+                    todoInput.value = '';
+                } catch (error) {
+                    console.error("Error adding todo: ", error);
+                }
+            }
+        });
+        
+        todoList.addEventListener('click', async (e) => {
+            const target = e.target;
+            const taskItem = target.closest('.task-item');
+            if (!taskItem || !currentUserId) return;
+            
+            const docId = taskItem.dataset.id;
+            const docRef = doc(db, `artifacts/${appId}/users/${currentUserId}/todos`, docId);
+            
+            if (target.type === 'checkbox') {
+                await updateDoc(docRef, { completed: target.checked });
+            } else if (target.closest('.delete-btn')) {
+                await deleteDoc(docRef);
+            }
+        });
+
+        // --- AI Chatbot Logic ---
+        const systemPrompt = "You are 'Zen', a cheerful and motivating productivity coach. Your goal is to help users feel empowered and organized. Provide concise, actionable advice. Use emojis to keep the tone light and friendly. Help users break down their to-do list items, suggest focus techniques like Pomodoro, or offer a quick motivational boost.";
+        const chatHistory = [{
+            role: "user",
+            parts: [{ text: "Hello!" }]
+        }, {
+            role: "model",
+            parts: [{ text: "Hello! I'm Zen, your AI coach. How can I help you be more productive today? 😊" }]
+        }];
+
+        const addMessageToUI = (sender, message) => {
+            const messageEl = document.createElement('div');
+            const isUser = sender === 'user';
+            
+            messageEl.className = 'flex items-start gap-2.5';
+            
+            const iconHtml = isUser 
+                ? `<div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center border-2 border-white shadow-md"><i class="ph ph-user text-gray-600 text-2xl"></i></div>` 
+                : `<div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center border-2 border-white shadow-md"><i class="ph ph-robot text-blue-600 text-2xl"></i></div>`;
+            
+            const messageBody = `
+                <div class="flex flex-col gap-1 w-full max-w-[320px]">
+                    <div class="flex items-center space-x-2 ${isUser ? 'rtl:space-x-reverse justify-end' : 'rtl:space-x-reverse'}">
+                        <span class="text-sm font-semibold text-gray-900">${isUser ? 'You' : 'Zen Coach'}</span>
+                    </div>
+                    <div class="leading-1.5 p-4 border-gray-200 shadow-sm ${isUser ? 'bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-s-xl rounded-ee-xl' : 'bg-gray-100 rounded-e-xl rounded-es-xl'}">
+                        <p class="text-sm font-normal">${message}</p>
+                    </div>
+                </div>
+            `;
+            
+            messageEl.innerHTML = isUser ? messageBody + iconHtml : iconHtml + messageBody;
+
+            chatMessages.appendChild(messageEl);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        };
+        
+        const showTypingIndicator = () => {
+             const typingEl = document.createElement('div');
+             typingEl.id = 'typing-indicator';
+             typingEl.className = 'flex items-start gap-2.5';
+             typingEl.innerHTML = `
+                <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center border-2 border-white shadow-md">
+                    <i class="ph ph-robot text-blue-600 text-2xl"></i>
+                </div>
+                <div class="flex flex-col gap-1 w-full max-w-[320px]">
+                     <div class="flex items-center space-x-2 rtl:space-x-reverse">
+                        <span class="text-sm font-semibold text-gray-900">Zen Coach</span>
+                    </div>
+                    <div class="flex items-center space-x-1 p-4 bg-gray-100 rounded-e-xl rounded-es-xl shadow-sm">
+                        <div class="h-2.5 w-2.5 bg-indigo-300 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+                        <div class="h-2.5 w-2.5 bg-indigo-300 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+                        <div class="h-2.5 w-2.5 bg-indigo-300 rounded-full animate-bounce"></div>
+                    </div>
+                </div>`;
+             chatMessages.appendChild(typingEl);
+             chatMessages.scrollTop = chatMessages.scrollHeight;
+        };
+
+        const removeTypingIndicator = () => {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        };
+
+        const callGeminiAPI = async (userQuery) => {
+            chatSubmit.disabled = true;
+            chatSubmit.classList.add('opacity-50');
+            showTypingIndicator();
+
+            chatHistory.push({ role: "user", parts: [{ text: userQuery }] });
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${geminiApiKey}`;
+
+            const payload = {
+                contents: chatHistory,
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+            
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API error: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+
+                let modelResponse = "Sorry, I couldn't generate a response. Please try again.";
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    modelResponse = candidate.content.parts[0].text;
+                }
+                
+                removeTypingIndicator();
+                addMessageToUI('model', modelResponse);
+                chatHistory.push({ role: "model", parts: [{ text: modelResponse }] });
+
+            } catch (error) {
+                console.error("Gemini API call failed:", error);
+                removeTypingIndicator();
+                addMessageToUI('model', "I'm having trouble connecting right now. Please check your connection and try again.");
+            } finally {
+                chatSubmit.disabled = false;
+                chatSubmit.classList.remove('opacity-50');
+            }
+        };
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const message = chatInput.value.trim();
+            if (message) {
+                addMessageToUI('user', message);
+                callGeminiAPI(message);
+                chatInput.value = '';
+            }
+        });
+    </script>
+</body>
+</html>
+
